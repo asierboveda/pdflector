@@ -21,7 +21,7 @@ mupdf = { version = "0.8", default-features = false, features = ["base14-fonts"]
 # LRU map for the byte-bounded render cache (B1, Fase 1). Consolidated crate,
 # MIT license (verified with `cargo info lru`), no unsafe. Only the LRU
 # ordering/tracking is used; byte-budget eviction is handled in `cache.rs`.
-lru = "0.18"
+lru = "0.19"
 # Serialization for the vector annotation model (Fase 3): canonical JSON for
 # the SQLite sidecar (store.rs) and Markdown/PDF export. serde + serde_json are
 # MIT/Apache-2.0, the de-facto standard; no unsafe in our usage.
