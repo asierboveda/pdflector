@@ -16,4 +16,4 @@ pdf_core = { path = "../pdf_core" }
 # existing dependency (it pulls eframe's own ron/serde/home, no direct dep).
 eframe = { version = "0.36", features = ["persistence"] }
 # Native file dialog (GTK3 on this system).
-rfd = "0.17"
+rfd = "0.18"
