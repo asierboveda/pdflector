@@ -11,7 +11,7 @@ use pdf_core::Bitmap;
 
 use super::{
     AiLine, AiLineKind, ButtonRect, ButtonVariant, CanvasRect, CanvasText, Elevation, TextAlign,
-    TextFont, copy_region, draw_astryx_button, draw_surface_card, draw_token_pill, fill_buffer,
+    TextFont, copy_region, draw_button, draw_surface_card, draw_token_pill, fill_buffer,
     format_ai_response, jni_text_bitmap,
 };
 
@@ -128,7 +128,7 @@ fn wrap_toast_lines(msg: &str, max_chars: usize, max_lines: usize) -> Vec<String
 }
 
 // ---------------------------------------------------------------------
-// Aviso breve (toast) — píldora invertida Astryx de alto contraste
+// Aviso breve (toast) — píldora invertida de alto contraste
 // ---------------------------------------------------------------------
 pub(crate) fn render_toast(reader: &Reader) -> Option<Bitmap> {
     let msg = &reader.toast.as_ref()?.0;
@@ -143,7 +143,7 @@ pub(crate) fn render_toast(reader: &Reader) -> Option<Bitmap> {
             &mut texts,
             (0.0, 0.0, bw as f32, bh as f32),
             p.bg_inverted,
-            Some(p.border_emphasized),
+            None,
             p.on_inverted,
             theme::FONT_CAPTION,
             TextFont::Sans,
@@ -156,14 +156,7 @@ pub(crate) fn render_toast(reader: &Reader) -> Option<Bitmap> {
         // recortaría las esquinas del texto).
         let (fw, fh) = (bw as f32, bh as f32);
         let rad = theme::RADIUS_CARD;
-        rects.push(CanvasRect::rounded(
-            0.0,
-            0.0,
-            fw,
-            fh,
-            rad,
-            p.border_emphasized,
-        ));
+        rects.push(CanvasRect::rounded(0.0, 0.0, fw, fh, rad, p.border));
         rects.push(CanvasRect::rounded(
             1.0,
             1.0,
@@ -193,7 +186,7 @@ pub(crate) fn render_toast(reader: &Reader) -> Option<Bitmap> {
 }
 
 // ---------------------------------------------------------------------
-// Panel de "Preguntar a la IA": diálogo flotante Astryx
+// Panel de "Preguntar a la IA": diálogo flotante
 // ---------------------------------------------------------------------
 
 /// Layout del panel de IA calculado por `ai_panel_layout`: rect del panel en
@@ -276,7 +269,7 @@ pub(crate) fn ai_panel_layout(reader: &Reader) -> Option<AiLayout> {
     })
 }
 
-/// Renderiza el diálogo flotante de IA en lenguaje Astryx (`bg_popover` +
+/// Renderiza el diálogo flotante de IA (`bg_popover` +
 /// banda de cabecera `bg_surface` + badge semántico por fase + bloques de
 /// ecuación monoespaciados sobre `bg_muted`).
 pub(crate) fn render_ai_panel(reader: &Reader) -> Option<Bitmap> {
@@ -295,11 +288,10 @@ pub(crate) fn render_ai_panel(reader: &Reader) -> Option<Bitmap> {
     let mut rects: Vec<CanvasRect> = Vec::new();
     let mut texts: Vec<CanvasText> = Vec::new();
 
-    // Superficie Dialog Astryx (`bg_popover` + `border_emphasized`)
     let card_border = if reader.ai_phase == AiPhase::Error {
         p.error_border
     } else {
-        p.border_emphasized
+        p.border
     };
     draw_surface_card(
         &mut rects,
@@ -346,8 +338,8 @@ pub(crate) fn render_ai_panel(reader: &Reader) -> Option<Bitmap> {
         ),
         AiPhase::Asking => (
             "PROCESANDO",
-            p.warning_bg,
-            p.warning_text,
+            p.bg_muted,
+            p.text_primary,
             "Consultando IA…",
             p.text_secondary,
         ),
@@ -396,7 +388,7 @@ pub(crate) fn render_ai_panel(reader: &Reader) -> Option<Bitmap> {
         } else {
             ButtonVariant::Ghost
         };
-        draw_astryx_button(
+        draw_button(
             &mut rects,
             &mut texts,
             local_rect,
@@ -438,16 +430,8 @@ pub(crate) fn render_ai_panel(reader: &Reader) -> Option<Bitmap> {
                 row_top + 1.0,
                 w as f32 - pad,
                 row_top + line_h - 1.0,
-                theme::RADIUS_INNER,
+                theme::RADIUS_ELEMENT,
                 p.bg_muted,
-            ));
-            rects.push(CanvasRect::rounded(
-                pad,
-                row_top + 4.0,
-                pad + 3.0,
-                row_top + line_h - 4.0,
-                1.5,
-                p.accent,
             ));
         }
 

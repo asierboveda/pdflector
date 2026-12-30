@@ -106,7 +106,7 @@ pub(crate) enum TextFont {
     Mono,
 }
 
-/// Escala de elevación Astryx (`none | low | med | high`).
+/// Escala de elevación (`none | low | med | high`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Elevation {
     None,
@@ -115,7 +115,7 @@ pub(crate) enum Elevation {
     High,
 }
 
-/// Variantes semánticas de botón Astryx.
+/// Variantes semánticas de botón.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ButtonVariant {
     Primary,
@@ -237,8 +237,7 @@ impl CanvasLine {
     }
 }
 
-/// Sombra graduada Astryx (`--shadow-low`, `--shadow-med`, `--shadow-high`).
-/// En claro usa tinte azul-pizarra frío `rgba(5, 54, 89, α)`; en oscuro, negro profundo.
+/// Neutral shadow below floating surfaces.
 pub(crate) fn draw_elevation_shadow(
     rects: &mut Vec<CanvasRect>,
     (l, t, r, b): ButtonRect,
@@ -246,95 +245,24 @@ pub(crate) fn draw_elevation_shadow(
     elevation: Elevation,
     is_dark: bool,
 ) {
-    let tint: u32 = if is_dark { 0x0000_0000 } else { 0x0005_3659 };
-    let layer = |alpha: u32| -> u32 { (alpha << 24) | tint };
-    match elevation {
-        Elevation::None => {}
-        Elevation::Low => {
-            let (a1, a2) = if is_dark { (0x24, 0x3C) } else { (0x0A, 0x16) };
-            rects.push(CanvasRect::rounded(
-                l,
-                t + 1.5,
-                r,
-                b + 3.5,
-                radius + 1.0,
-                layer(a1),
-            ));
-            rects.push(CanvasRect::rounded(
-                l + 0.5,
-                t + 1.0,
-                r - 0.5,
-                b + 2.0,
-                radius,
-                layer(a2),
-            ));
-        }
-        Elevation::Med => {
-            let (a1, a2, a3) = if is_dark {
-                (0x1E, 0x38, 0x58)
-            } else {
-                (0x0B, 0x14, 0x22)
-            };
-            rects.push(CanvasRect::rounded(
-                l - 1.5,
-                t + 3.0,
-                r + 1.5,
-                b + 8.0,
-                radius + 3.0,
-                layer(a1),
-            ));
-            rects.push(CanvasRect::rounded(
-                l - 0.5,
-                t + 2.0,
-                r + 0.5,
-                b + 5.0,
-                radius + 1.5,
-                layer(a2),
-            ));
-            rects.push(CanvasRect::rounded(
-                l + 0.5,
-                t + 1.0,
-                r - 0.5,
-                b + 2.5,
-                radius,
-                layer(a3),
-            ));
-        }
-        Elevation::High => {
-            let (a1, a2, a3) = if is_dark {
-                (0x28, 0x48, 0x6C)
-            } else {
-                (0x0E, 0x1A, 0x2C)
-            };
-            rects.push(CanvasRect::rounded(
-                l - 3.0,
-                t + 5.0,
-                r + 3.0,
-                b + 14.0,
-                radius + 4.0,
-                layer(a1),
-            ));
-            rects.push(CanvasRect::rounded(
-                l - 1.5,
-                t + 3.0,
-                r + 1.5,
-                b + 9.0,
-                radius + 2.0,
-                layer(a2),
-            ));
-            rects.push(CanvasRect::rounded(
-                l,
-                t + 1.5,
-                r,
-                b + 4.0,
-                radius + 0.5,
-                layer(a3),
-            ));
-        }
-    }
+    let (offset, opacity) = match elevation {
+        Elevation::None => return,
+        Elevation::Low => (1.0, 10u32),
+        Elevation::Med => (2.0, 14),
+        Elevation::High => (3.0, 18),
+    };
+    let alpha = if is_dark { opacity * 2 } else { opacity };
+    rects.push(CanvasRect::rounded(
+        l,
+        t + offset,
+        r,
+        b + offset,
+        radius,
+        alpha << 24,
+    ));
 }
 
-/// Superficie Astryx (tarjeta, popover o diálogo) con elevación opcional y borde hairline 1 px.
+/// Superficie (tarjeta, popover o diálogo) con elevación opcional y borde hairline 1 px.
 pub(crate) fn draw_surface_card(
     rects: &mut Vec<CanvasRect>,
     rect: ButtonRect,
@@ -357,7 +285,7 @@ pub(crate) fn draw_surface_card(
     ));
 }
 
-/// Anillo de foco/selección Astryx (`--shadow-inset-selected` 2 px).
+/// Anillo de foco/selección (`--shadow-inset-selected` 2 px).
 pub(crate) fn draw_inset_ring(
     rects: &mut Vec<CanvasRect>,
     (l, t, r, b): ButtonRect,
@@ -376,9 +304,9 @@ pub(crate) fn draw_inset_ring(
     ));
 }
 
-/// Botón Astryx con radio de elemento (`--radius-element`, no píldora por defecto) y variantes semánticas.
+/// Botón con radio de elemento (`--radius-element`, no píldora por defecto) y variantes semánticas.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn draw_astryx_button(
+pub(crate) fn draw_button(
     rects: &mut Vec<CanvasRect>,
     texts: &mut Vec<CanvasText>,
     (l, t, r, b): ButtonRect,
@@ -391,19 +319,21 @@ pub(crate) fn draw_astryx_button(
     let radius = crate::theme::RADIUS_ELEMENT;
     let (fill, border, fg) = match variant {
         ButtonVariant::Primary => (p.accent, p.accent, p.on_accent),
-        ButtonVariant::Secondary => (p.bg_card, p.border_emphasized, p.text_primary),
+        ButtonVariant::Secondary => (p.bg_card, p.border, p.text_primary),
         ButtonVariant::Tonal => (p.accent_muted, p.accent_muted, p.on_accent_muted),
-        ButtonVariant::Ghost => (p.bg_muted, p.border, p.text_primary),
+        ButtonVariant::Ghost => (p.bg_muted, p.bg_muted, p.text_primary),
     };
     rects.push(CanvasRect::rounded(l, t, r, b, radius, border));
-    rects.push(CanvasRect::rounded(
-        l + 1.0,
-        t + 1.0,
-        r - 1.0,
-        b - 1.0,
-        (radius - 1.0).max(0.0),
-        fill,
-    ));
+    if fill != border {
+        rects.push(CanvasRect::rounded(
+            l + 1.0,
+            t + 1.0,
+            r - 1.0,
+            b - 1.0,
+            (radius - 1.0).max(0.0),
+            fill,
+        ));
+    }
     let cx = l + (r - l) * 0.5;
     let cy = t + (b - t) * 0.5 + ts * 0.35;
     texts.push(CanvasText::new(
@@ -417,7 +347,7 @@ pub(crate) fn draw_astryx_button(
     ));
 }
 
-/// Token / Badge Astryx (`--radius-full`) con relleno tonal semántico y tracking tipográfico.
+/// Token / Badge (`--radius-full`) con relleno tonal semántico y tracking tipográfico.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn draw_token_pill(
     rects: &mut Vec<CanvasRect>,
@@ -432,7 +362,7 @@ pub(crate) fn draw_token_pill(
     bold: bool,
     label: &str,
 ) {
-    let rad = ((b - t) * 0.5).max(crate::theme::RADIUS_INNER);
+    let rad = crate::theme::RADIUS_FULL;
     if let Some(bdr) = border {
         rects.push(CanvasRect::rounded(l, t, r, b, rad, bdr));
         rects.push(CanvasRect::rounded(
@@ -662,7 +592,7 @@ fn jni_canvas_bitmap(
                 }
             }
 
-            // Textos (tipografía Astryx: Sans / Serif / Mono + letter-spacing con estado cacheado).
+            // Textos (tipografía: Sans / Serif / Mono + letter-spacing con estado cacheado).
             if !texts.is_empty() {
                 let tf_class = env.find_class(jni_str!("android/graphics/Typeface"))?;
                 let tf_sans = env

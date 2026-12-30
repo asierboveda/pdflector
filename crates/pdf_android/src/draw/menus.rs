@@ -13,11 +13,11 @@ use crate::theme;
 use pdf_core::Bitmap;
 
 use super::{
-    ButtonRect, ButtonVariant, CanvasRect, CanvasText, Elevation, TextAlign, TextFont,
-    draw_astryx_button, draw_surface_card, draw_token_pill, jni_text_bitmap,
+    ButtonRect, ButtonVariant, CanvasRect, CanvasText, Elevation, TextAlign, TextFont, draw_button,
+    draw_surface_card, draw_token_pill, jni_text_bitmap,
 };
 
-/// Dibuja un encabezado de sección uppercase Astryx dentro de un popover.
+/// Dibuja un encabezado de sección uppercase dentro de un popover.
 fn draw_menu_section(
     texts: &mut Vec<CanvasText>,
     x: f32,
@@ -39,8 +39,8 @@ fn draw_menu_section(
     );
 }
 
-/// Dibuja una fila seleccionable de menú Astryx sobre su hitbox `rect`
-/// (resaltado tonal `accent_muted` + marca `✓`).
+/// Dibuja una fila seleccionable de menú sobre su hitbox `rect`
+/// (resaltado tonal `accent_muted`).
 fn draw_menu_row(
     rects: &mut Vec<CanvasRect>,
     texts: &mut Vec<CanvasText>,
@@ -49,7 +49,7 @@ fn draw_menu_row(
     active: bool,
     p: &theme::ThemePalette,
 ) {
-    let (l, t, r, b) = rect;
+    let (l, t, _, b) = rect;
     let baseline = t + (b - t) * 0.68;
     if active {
         let (hl, ht, hr, hb) = menu_row_highlight(rect);
@@ -60,15 +60,6 @@ fn draw_menu_row(
             hb,
             theme::RADIUS_ELEMENT,
             p.accent_muted,
-        ));
-        texts.push(CanvasText::new(
-            r - 2.0,
-            baseline,
-            theme::FONT_BODY,
-            p.on_accent_muted,
-            TextAlign::Right,
-            true,
-            "✓",
         ));
     }
     let fg = if active {
@@ -87,7 +78,7 @@ fn draw_menu_row(
     ));
 }
 
-/// Hairline divisor horizontal dentro de un popover Astryx.
+/// Hairline divisor horizontal dentro de un popover.
 fn draw_menu_divider(
     rects: &mut Vec<CanvasRect>,
     ml: f32,
@@ -105,7 +96,7 @@ fn draw_menu_divider(
     ));
 }
 
-/// Renderiza la lista del picker de archivos en lenguaje Astryx.
+/// Renderiza la lista del picker de archivos.
 pub(crate) fn render_picker_list(reader: &Reader) -> Option<Bitmap> {
     let w = reader.win_w;
     let h = reader.win_h;
@@ -159,7 +150,7 @@ pub(crate) fn render_picker_list(reader: &Reader) -> Option<Bitmap> {
     let rescan_x = w as f32 - btn_w as f32 - 8.0;
 
     if reader.doc.is_some() || selecting {
-        draw_astryx_button(
+        draw_button(
             &mut rects,
             &mut texts,
             (back_x, btn_y, back_x + btn_w as f32, btn_y + btn_h as f32),
@@ -170,7 +161,7 @@ pub(crate) fn render_picker_list(reader: &Reader) -> Option<Bitmap> {
             "Atrás",
         );
     }
-    draw_astryx_button(
+    draw_button(
         &mut rects,
         &mut texts,
         (
@@ -253,7 +244,7 @@ pub(crate) fn render_picker_list(reader: &Reader) -> Option<Bitmap> {
         );
     }
 
-    // Filas del gestor con badges tipográficos Astryx (`DIR` / `PDF`) en lugar de emojis
+    // Filas del gestor con badges tipográficos (`DIR` / `PDF`) en lugar de emojis
     let rows: Vec<PickRow> = reader.picker_rows();
     let visible = reader.picker_visible();
     let row_ts = theme::FONT_BODY;
@@ -443,7 +434,7 @@ impl SettingsMenuItem {
 // Layout único de los popovers (fuente común de dibujo e hit-test)
 // ---------------------------------------------------------------------
 
-/// Métricas Astryx compartidas por los popovers Vista y Ajustes (px).
+/// Métricas compartidas por los popovers Vista y Ajustes (px).
 const MENU_W: f32 = 380.0;
 const MENU_PAD_X: f32 = 16.0;
 const MENU_PAD_Y: f32 = 12.0;
@@ -734,7 +725,7 @@ fn draw_menu_frame<I>(
         layout.card,
         theme::RADIUS_CARD,
         p.bg_popover,
-        p.border_emphasized,
+        p.border,
         Elevation::High,
         p.is_dark,
     );
@@ -764,7 +755,7 @@ pub(crate) fn draw_view_menu_layout(
     let (mut dec, mut inc) = (None, None);
     for (item, rect) in layout.items() {
         match item {
-            ViewMenuItem::ColumnsAuto => draw_astryx_button(
+            ViewMenuItem::ColumnsAuto => draw_button(
                 rects,
                 texts,
                 rect,
@@ -784,7 +775,7 @@ pub(crate) fn draw_view_menu_layout(
                 } else {
                     inc = Some(rect);
                 }
-                draw_astryx_button(
+                draw_button(
                     rects,
                     texts,
                     rect,
@@ -820,7 +811,7 @@ pub(crate) fn draw_view_menu_layout(
     }
 }
 
-/// Dibuja las primitivas del popover Vista (⋯) en lenguaje Astryx (`bg_popover` + `Elevation::High`).
+/// Dibuja las primitivas del popover Vista (⋯) (`bg_popover` + `Elevation::High`).
 pub(crate) fn draw_view_menu(
     reader: &Reader,
     rects: &mut Vec<CanvasRect>,
@@ -850,14 +841,14 @@ pub(crate) fn draw_settings_menu_layout(
             draw_menu_row(rects, texts, rect, label, st.is_active(item), p);
             continue;
         }
-        // Vaciar biblioteca: semántica Danger Astryx.
+        // Vaciar biblioteca: advertencia al confirmar.
         if st.confirming_clear {
             draw_surface_card(
                 rects,
                 menu_row_highlight(rect),
                 theme::RADIUS_ELEMENT,
-                p.error_bg,
-                p.error_border,
+                p.warning_bg,
+                p.border,
                 Elevation::None,
                 p.is_dark,
             );
@@ -866,7 +857,11 @@ pub(crate) fn draw_settings_menu_layout(
             rect.0,
             rect.1 + (rect.3 - rect.1) * 0.68,
             theme::FONT_BODY,
-            p.error_text,
+            if st.confirming_clear {
+                p.warning_text
+            } else {
+                p.text_primary
+            },
             TextAlign::Left,
             st.confirming_clear,
             label,
@@ -913,7 +908,7 @@ pub(crate) fn draw_settings_menu_layout(
     ));
 }
 
-/// Dibuja las primitivas del popover Ajustes (☰) en lenguaje Astryx.
+/// Dibuja las primitivas del popover Ajustes (☰).
 pub(crate) fn draw_settings_menu(
     reader: &Reader,
     rects: &mut Vec<CanvasRect>,

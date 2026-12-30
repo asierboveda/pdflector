@@ -19,13 +19,13 @@ use pdf_core::Bitmap;
 
 use super::{
     ButtonRect, ButtonVariant, CanvasRect, CanvasText, Elevation, TextAlign, TextFont, copy_region,
-    draw_astryx_button, draw_inset_ring, draw_settings_menu, draw_surface_card, draw_token_pill,
+    draw_button, draw_inset_ring, draw_settings_menu, draw_surface_card, draw_token_pill,
     draw_view_menu, fill_buffer, jni_text_bitmap, primitives::copy_region_blend,
     settings_menu_geometry, view_menu_geometry,
 };
 
-/// Dibuja una portada editorial tipográfica Astryx mientras la miniatura del PDF
-/// todavía no está en caché: lomo lateral sutil, filete de acento, micro-etiqueta
+/// Dibuja una portada editorial tipográfica mientras la miniatura del PDF
+/// todavía no está en caché: lomo lateral sutil, micro-etiqueta
 /// `PDF` monoespaciada y título en serif.
 fn draw_cover_placeholder(
     rects: &mut Vec<CanvasRect>,
@@ -56,14 +56,6 @@ fn draw_cover_placeholder(
     let inner_cx = x0 + spine_w * 0.5 + w * 0.5;
 
     if compact {
-        rects.push(CanvasRect::rounded(
-            inner_x,
-            y0 + 12.0,
-            (inner_x + 16.0).min(x0 + w - 6.0),
-            y0 + 14.0,
-            1.0,
-            p.accent,
-        ));
         texts.push(
             CanvasText::new(
                 inner_cx,
@@ -77,16 +69,6 @@ fn draw_cover_placeholder(
             .with_font(TextFont::Serif),
         );
     } else {
-        // Filete de acento superior + micro-kicker PDF
-        let rule_w = (w * 0.24).clamp(18.0, 34.0);
-        rects.push(CanvasRect::rounded(
-            inner_x,
-            y0 + 18.0,
-            inner_x + rule_w,
-            y0 + 20.5,
-            1.25,
-            p.accent,
-        ));
         texts.push(
             CanvasText::new(
                 inner_x,
@@ -115,19 +97,10 @@ fn draw_cover_placeholder(
             .with_font(TextFont::Serif)
             .with_tracking(theme::TRACKING_TIGHT),
         );
-        // Pequeña línea decorativa inferior
-        rects.push(CanvasRect::rounded(
-            inner_x,
-            y0 + h - 22.0,
-            (x0 + w - 16.0).max(inner_x + 12.0),
-            y0 + h - 20.5,
-            0.75,
-            p.border,
-        ));
     }
 }
 
-/// Dibuja el token de porcentaje Astryx sobre la esquina inferior derecha de una portada
+/// Dibuja el token de porcentaje sobre la esquina inferior derecha de una portada
 /// usando tinta invertida de alto contraste (`bg_inverted` / `on_inverted`) y cifras Mono.
 fn draw_cover_progress_badge(
     rects: &mut Vec<CanvasRect>,
@@ -156,7 +129,7 @@ fn draw_cover_progress_badge(
         texts,
         (badge_l, badge_t, badge_r, badge_b),
         p.bg_inverted,
-        Some(p.border_emphasized),
+        None,
         p.on_inverted,
         ts,
         TextFont::Mono,
@@ -166,7 +139,7 @@ fn draw_cover_progress_badge(
     );
 }
 
-/// Render de la ZONA FIJA de la biblioteca (cabecera editorial Astryx + campo de
+/// Render de la ZONA FIJA de la biblioteca (cabecera editorial + campo de
 /// búsqueda + chips de colección/asignatura + franja de estado + overlay de menú si está abierto).
 pub(crate) fn render_library_header(reader: &Reader) -> Option<Bitmap> {
     let w = reader.win_w;
@@ -221,7 +194,7 @@ pub(crate) fn render_library_header(reader: &Reader) -> Option<Bitmap> {
         &reader.theme,
         crate::reader::UiMode::Library,
     );
-    draw_astryx_button(
+    draw_button(
         &mut rects,
         &mut texts,
         lib_add_btn_rect(w, reader.win_h),
@@ -232,33 +205,15 @@ pub(crate) fn render_library_header(reader: &Reader) -> Option<Bitmap> {
         "＋ Añadir",
     );
 
-    // ---- Botones de MENÚ: Vista "⋯" y Ajustes "☰" (azulejos Astryx `RADIUS_ELEMENT`) ----
+    // ---- Botones de MENÚ: Vista "⋯" y Ajustes "☰" (azulejos `RADIUS_ELEMENT`) ----
     let mut menu_tile = |open: bool, rect: ButtonRect, ch: &str| {
         let (l, t, r, b) = rect;
-        if open {
-            draw_inset_ring(
-                &mut rects,
-                rect,
-                theme::RADIUS_ELEMENT,
-                p.accent,
-                p.accent_muted,
-            );
+        let (bg, fg) = if open {
+            (p.bg_inverted, p.on_inverted)
         } else {
-            draw_surface_card(
-                &mut rects,
-                rect,
-                theme::RADIUS_ELEMENT,
-                p.bg_card,
-                p.border_emphasized,
-                Elevation::None,
-                p.is_dark,
-            );
-        }
-        let fg = if open {
-            p.on_accent_muted
-        } else {
-            p.text_primary
+            (p.bg_muted, p.text_primary)
         };
+        rects.push(CanvasRect::rounded(l, t, r, b, theme::RADIUS_ELEMENT, bg));
         texts.push(CanvasText::new(
             (l + r) * 0.5,
             (t + b) * 0.5 + theme::FONT_BODY * 0.35,
@@ -280,7 +235,7 @@ pub(crate) fn render_library_header(reader: &Reader) -> Option<Bitmap> {
         "☰",
     );
 
-    // ---- CAMPO de búsqueda (input rehundido Astryx `RADIUS_ELEMENT`) ----
+    // ---- CAMPO de búsqueda (input rehundido `RADIUS_ELEMENT`) ----
     let search_y = header_h + 6.0;
     let search_hh = search_h - 12.0;
     let field_r = w as f32 - pad;
@@ -300,7 +255,7 @@ pub(crate) fn render_library_header(reader: &Reader) -> Option<Bitmap> {
             (pad, search_y, field_r, search_y + search_hh),
             theme::RADIUS_ELEMENT,
             p.bg_body,
-            p.border_emphasized,
+            p.border,
             Elevation::None,
             p.is_dark,
         );
@@ -362,12 +317,12 @@ pub(crate) fn render_library_header(reader: &Reader) -> Option<Bitmap> {
         ));
     }
 
-    // ---- CHIPS de colección / asignatura (tokens píldora Astryx `RADIUS_FULL`) ----
+    // ---- CHIPS de colección / asignatura (tokens píldora `RADIUS_FULL`) ----
     for (label, rect, active, _) in lib_collection_chips(reader) {
         let (fill, border, fg) = if active {
-            (p.accent_muted, Some(p.accent), p.on_accent_muted)
+            (p.bg_inverted, None, p.on_inverted)
         } else {
-            (p.bg_card, Some(p.border), p.text_secondary)
+            (p.bg_muted, None, p.text_secondary)
         };
         draw_token_pill(
             &mut rects,
@@ -431,7 +386,7 @@ pub(crate) fn render_library_header(reader: &Reader) -> Option<Bitmap> {
 }
 
 /// Render de la BANDA de contenido de la biblioteca (zona scrolleable sobre `bg_body`:
-/// rejilla editorial de portadas, lista de tarjetas Astryx o empty state).
+/// rejilla editorial de portadas, lista de tarjetas o empty state).
 pub(crate) fn render_library_zone(
     reader: &Reader,
     band_origin: i32,
@@ -533,7 +488,7 @@ pub(crate) fn render_library_zone(
                             false,
                             truncate_name(&reader.library_caption(entry), max_chars),
                         ));
-                        // Barra de progreso Astryx
+                        // Barra de progreso
                         let bar_y = author_y0 + 20.0;
                         let track_w = cell_w - 2.0 * GRID_CELL_PAD;
                         rects.push(CanvasRect::rounded(
@@ -541,7 +496,7 @@ pub(crate) fn render_library_zone(
                             bar_y,
                             cx + GRID_CELL_PAD + track_w,
                             bar_y + 4.0,
-                            2.0,
+                            theme::RADIUS_FULL,
                             p.track,
                         ));
                         if pct > 0.0 {
@@ -551,12 +506,12 @@ pub(crate) fn render_library_zone(
                                 bar_y,
                                 cx + GRID_CELL_PAD + fill_w,
                                 bar_y + 4.0,
-                                2.0,
+                                theme::RADIUS_FULL,
                                 p.accent,
                             ));
                         }
                     } else {
-                        // Modo Rejilla sin portadas: tarjeta compacta Astryx con indicador lateral
+                        // Modo Rejilla sin portadas: tarjeta compacta
                         draw_surface_card(
                             &mut rects,
                             (cx, cy, cx + cell_w, cy + 100.0),
@@ -566,18 +521,6 @@ pub(crate) fn render_library_zone(
                             Elevation::Low,
                             p.is_dark,
                         );
-                        rects.push(CanvasRect::rounded(
-                            cx + 1.0,
-                            cy + 14.0,
-                            cx + 4.5,
-                            cy + 86.0,
-                            1.75,
-                            if pct > 0.0 {
-                                p.accent
-                            } else {
-                                p.border_emphasized
-                            },
-                        ));
 
                         texts.push(
                             CanvasText::new(
@@ -607,7 +550,7 @@ pub(crate) fn render_library_zone(
                             bar_y,
                             cx + 16.0 + track_w,
                             bar_y + 4.0,
-                            2.0,
+                            theme::RADIUS_FULL,
                             p.track,
                         ));
                         if pct > 0.0 {
@@ -617,7 +560,7 @@ pub(crate) fn render_library_zone(
                                 bar_y,
                                 cx + 16.0 + fill_w,
                                 bar_y + 4.0,
-                                2.0,
+                                theme::RADIUS_FULL,
                                 p.accent,
                             ));
                         }
@@ -625,7 +568,7 @@ pub(crate) fn render_library_zone(
                 }
             }
         } else {
-            // MODO LISTA: tarjetas horizontales Astryx sobre `bg_body`
+            // MODO LISTA: tarjetas horizontales sobre `bg_body`
             let row_h = list_row_h(reader.win_h, reader.cover_size);
             let row_gap = list_row_gap();
             let total_row_h = row_h + row_gap;
@@ -729,7 +672,7 @@ pub(crate) fn render_library_zone(
                     bar_y,
                     text_x + bar_w,
                     bar_y + 4.0,
-                    2.0,
+                    theme::RADIUS_FULL,
                     p.track,
                 ));
                 if pct > 0.0 {
@@ -739,7 +682,7 @@ pub(crate) fn render_library_zone(
                         bar_y,
                         text_x + fill_w,
                         bar_y + 4.0,
-                        2.0,
+                        theme::RADIUS_FULL,
                         p.accent,
                     ));
                 }
@@ -763,7 +706,7 @@ pub(crate) fn render_library_zone(
             }
         }
 
-        // Sin resultados con filtro activo: callout Astryx centrado
+        // Sin resultados con filtro activo: callout centrado
         if reader.library.lib_filtered.is_empty()
             && (!reader.library.lib_query.is_empty()
                 || reader.library.lib_letter.is_some()
@@ -835,9 +778,9 @@ pub(crate) fn render_search_chip_row(reader: &Reader, row: usize) -> Option<Bitm
     for (label, (l, t, r, b), active) in &chips {
         let (gl, gr) = (l + scroll, r + scroll);
         let (fill, border, fg) = if *active {
-            (p.accent_muted, Some(p.accent), p.on_accent_muted)
+            (p.bg_inverted, None, p.on_inverted)
         } else {
-            (p.bg_card, Some(p.border), p.text_secondary)
+            (p.bg_muted, None, p.text_secondary)
         };
         draw_token_pill(
             &mut rects,
@@ -1117,9 +1060,9 @@ fn search_summary(reader: &Reader) -> (String, bool) {
     }
 }
 
-/// Dibuja el EMPTY STATE editorial de la biblioteca en lenguaje Astryx:
+/// Dibuja el EMPTY STATE editorial de la biblioteca:
 /// libro arquitectónico elevado con lomo, filete de acento y marcapáginas +
-/// título display + subtítulo conciso + botón primario Astryx.
+/// título display + subtítulo conciso + botón primario.
 fn draw_empty_state(
     reader: &Reader,
     rects: &mut Vec<CanvasRect>,
@@ -1137,9 +1080,9 @@ fn draw_empty_state(
     draw_surface_card(
         rects,
         (bx - 10.0, by + 5.0 + shift_y, bx + 2.0, bb - 5.0 + shift_y),
-        4.0,
-        p.accent_muted,
-        p.accent,
+        theme::RADIUS_ELEMENT,
+        p.bg_muted,
+        p.border,
         Elevation::None,
         p.is_dark,
     );
@@ -1149,7 +1092,7 @@ fn draw_empty_state(
         book_rect,
         theme::RADIUS_ELEMENT,
         p.bg_card,
-        p.border_emphasized,
+        p.border,
         Elevation::Med,
         p.is_dark,
     );
@@ -1159,7 +1102,7 @@ fn draw_empty_state(
         by + shift_y,
         br - 12.0,
         by + 24.0 + shift_y,
-        2.0,
+        theme::RADIUS_FULL,
         p.accent,
     ));
     // Filetes tipográficos interiores
@@ -1169,7 +1112,7 @@ fn draw_empty_state(
         by + 20.0 + shift_y,
         bx + 14.0 + line_w * 0.45,
         by + 23.0 + shift_y,
-        1.5,
+        theme::RADIUS_FULL,
         p.accent,
     ));
     for i in 0..3 {
@@ -1180,7 +1123,7 @@ fn draw_empty_state(
             ly,
             bx + 14.0 + line_w * w_mul,
             ly + 2.5,
-            1.25,
+            theme::RADIUS_FULL,
             p.border_emphasized,
         ));
     }
@@ -1220,7 +1163,7 @@ fn draw_empty_state(
         subtitle,
     ));
     let (l, t, r, b) = g.button;
-    draw_astryx_button(
+    draw_button(
         rects,
         texts,
         (l, t + shift_y, r, b + shift_y),
