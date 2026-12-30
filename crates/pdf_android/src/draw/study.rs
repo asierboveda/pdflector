@@ -12,8 +12,8 @@ use crate::theme;
 use pdf_core::Bitmap;
 
 use super::{
-    ButtonRect, ButtonVariant, CanvasRect, CanvasText, Elevation, TextAlign, TextFont,
-    draw_astryx_button, draw_surface_card, draw_token_pill, jni_text_bitmap,
+    ButtonRect, ButtonVariant, CanvasRect, CanvasText, Elevation, TextAlign, TextFont, draw_button,
+    draw_surface_card, draw_token_pill, jni_text_bitmap,
 };
 
 /// Pantalla del panel de Estudio.
@@ -356,7 +356,7 @@ pub(crate) fn study_layout_for(reader: &Reader) -> Option<StudyLayout> {
     ))
 }
 
-/// Renderiza el panel de Estudio en lenguaje Astryx (tarjeta `bg_popover`
+/// Renderiza el panel de Estudio (tarjeta `bg_popover`
 /// con banda de cabecera, como el panel de IA). Devuelve el bitmap y su
 /// posición en px de ventana.
 pub(crate) fn render_study_panel(reader: &Reader) -> Option<(Bitmap, i32, i32)> {
@@ -378,7 +378,7 @@ pub(crate) fn render_study_panel(reader: &Reader) -> Option<(Bitmap, i32, i32)> 
         (0.0, 0.0, wf, h as f32),
         theme::RADIUS_CARD,
         p.bg_popover,
-        p.border_emphasized,
+        p.border,
         Elevation::None,
         p.is_dark,
     );
@@ -431,9 +431,9 @@ pub(crate) fn render_study_panel(reader: &Reader) -> Option<(Bitmap, i32, i32)> 
         &mut rects,
         &mut texts,
         (pad, tag_t, pad + tag_w, tag_t + tag_h),
-        p.accent_muted,
+        p.bg_muted,
         None,
-        p.on_accent_muted,
+        p.text_primary,
         theme::FONT_MICRO,
         TextFont::Sans,
         theme::TRACKING_CAPS,
@@ -464,7 +464,7 @@ pub(crate) fn render_study_panel(reader: &Reader) -> Option<(Bitmap, i32, i32)> 
             StudyHit::ClearKey => (ButtonVariant::Ghost, "Borrar clave"),
             _ => (ButtonVariant::Ghost, ""),
         };
-        draw_astryx_button(
+        draw_button(
             &mut rects,
             &mut texts,
             local(*rect),
@@ -526,7 +526,7 @@ pub(crate) fn render_study_panel(reader: &Reader) -> Option<(Bitmap, i32, i32)> 
                 line.clone(),
             ));
         }
-        draw_astryx_button(
+        draw_button(
             &mut rects,
             &mut texts,
             local(row.edit),
@@ -541,7 +541,7 @@ pub(crate) fn render_study_panel(reader: &Reader) -> Option<(Bitmap, i32, i32)> 
         } else {
             (ButtonVariant::Ghost, "Borrar")
         };
-        draw_astryx_button(
+        draw_button(
             &mut rects,
             &mut texts,
             local(row.delete),
@@ -562,14 +562,6 @@ pub(crate) fn render_study_panel(reader: &Reader) -> Option<(Bitmap, i32, i32)> 
             r,
             b,
             theme::RADIUS_ELEMENT,
-            p.accent,
-        ));
-        rects.push(CanvasRect::rounded(
-            l + 2.0,
-            t + 2.0,
-            r - 2.0,
-            b - 2.0,
-            theme::RADIUS_ELEMENT - 2.0,
             p.bg_muted,
         ));
         let shown = st.field_text();

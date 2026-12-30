@@ -129,33 +129,23 @@ pub(crate) const GEMINI_FALLBACK_MODEL: &str = "gemini-3.5-flash-lite";
 pub(crate) const PINCH_MIN: f32 = 1.0;
 pub(crate) const PINCH_MAX: f32 = 8.0;
 
-/// Sistema de diseño Astryx adaptado a Canvas JNI nativo (colores ARGB 0xAARRGGBB).
-///
-/// Jerarquía de superficies (`body → surface → card → popover`), tokens de forma
-/// (`RADIUS_*`) y escala tipográfica geométrica
-/// con contraste WCAG AA verificado en los 4 temas persistidos.
+/// Canvas colors in ARGB and shared shape and type scales.
 pub(crate) mod theme {
     use serde::{Deserialize, Serialize};
 
     /// Color transparente para fondos de bitmap sin opacidad.
     pub(crate) const TRANSPARENT: u32 = 0x0000_0000;
 
-    /// Fondo de error cuando no se pudo abrir el PDF (Astryx error inverted dark).
-    pub(crate) const ERROR_BG_RGBA: [u8; 4] = [0x41, 0x17, 0x1F, 0xFF];
+    pub(crate) const ERROR_BG_RGBA: [u8; 4] = [0x30, 0x24, 0x24, 0xFF];
+    pub(crate) const SEL_FILL_RGBA: [u8; 4] = [0x14, 0x14, 0x13, 0x2E];
+    pub(crate) const SEL_BORDER_RGBA: [u8; 4] = [0x14, 0x14, 0x13, 0xBF];
 
-    /// Relleno y borde del rect de selección (Astryx `--color-accent` `#0064E0`).
-    pub(crate) const SEL_FILL_RGBA: [u8; 4] = [0x01, 0x71, 0xE3, 0x3D];
-    pub(crate) const SEL_BORDER_RGBA: [u8; 4] = [0x00, 0x64, 0xE0, 0xFF];
-
-    // ---- Escala de forma (Astryx Shape: inner → element → container → page → full) ----
-    pub(crate) const RADIUS_INNER: f32 = 4.0;
     pub(crate) const RADIUS_ELEMENT: f32 = 8.0;
     pub(crate) const RADIUS_CONTAINER: f32 = 12.0;
     pub(crate) const RADIUS_CARD: f32 = 16.0;
-    pub(crate) const RADIUS_PAGE: f32 = 24.0;
     pub(crate) const RADIUS_FULL: f32 = 999.0;
 
-    // ---- Escala tipográfica geométrica (Astryx Type Scale) ----
+    // ---- Escala tipográfica geométrica ----
     pub(crate) const FONT_DISPLAY: f32 = 26.0;
     pub(crate) const FONT_H1: f32 = 20.0;
     pub(crate) const FONT_TITLE: f32 = 17.0;
@@ -194,142 +184,138 @@ pub(crate) mod theme {
             matches!(self, Self::DefaultDark | Self::SepiaDark)
         }
 
-        /// Paleta semántica Astryx completa para este tema.
+        /// Paleta semántica completa para este tema.
         pub(crate) fn palette(self) -> ThemePalette {
             match self {
-                // Astryx Core Light (`#F1F4F7` body → `#FFFFFF` surface/card/popover, `#0064E0` accent)
                 Self::DefaultLight => ThemePalette {
                     is_dark: false,
-                    bg_body: 0xFFF1_F4F7,
+                    bg_body: 0xFFF5_F5F4,
                     bg_surface: 0xFFFF_FFFF,
                     bg_card: 0xFFFF_FFFF,
                     bg_popover: 0xFFFF_FFFF,
-                    bg_muted: 0xFFE6_ECF2,
-                    bg_inverted: 0xFF0A_1317,
-                    text_primary: 0xFF0A_1317,
-                    text_secondary: 0xFF44_5564,
-                    text_accent: 0xFF00_64E0,
+                    bg_muted: 0xFFEB_EAE6,
+                    bg_inverted: 0xFF14_1413,
+                    text_primary: 0xFF14_1413,
+                    text_secondary: 0xFF5C_5B57,
+                    text_accent: 0xFF14_1413,
                     on_accent: 0xFFFF_FFFF,
                     on_inverted: 0xFFFF_FFFF,
-                    border: 0xFFD8_E0E8,
-                    border_emphasized: 0xFFBC_C6D0,
-                    focus_ring: 0x8001_71E3,
-                    track: 0xFFCC_D3DB,
-                    accent: 0xFF00_64E0,
-                    accent_muted: 0xFFD8_EBFF,
-                    on_accent_muted: 0xFF04_2F97,
-                    warning_bg: 0xFFFB_F0CE,
-                    warning_text: 0xFF6B_3A06,
-                    error_bg: 0xFFFC_DCE1,
-                    error_text: 0xFF8B_0A1E,
-                    error_border: 0xFFE3_193B,
-                    teal_bg: 0xFFD4_F1EF,
-                    teal_text: 0xFF08_3943,
-                    purple_bg: 0xFFE7_E0FF,
-                    purple_text: 0xFF3E_0697,
+                    border: 0xFFE5_E4DF,
+                    border_emphasized: 0xFFCE_CCC5,
+                    focus_ring: 0x4014_1413,
+                    track: 0xFFD8_D6CF,
+                    accent: 0xFF14_1413,
+                    accent_muted: 0xFFE6_E5E0,
+                    on_accent_muted: 0xFF14_1413,
+                    warning_bg: 0xFFF3_ECE0,
+                    warning_text: 0xFF65_5034,
+                    error_bg: 0xFFF5_E9E7,
+                    error_text: 0xFF78_3D39,
+                    error_border: 0xFFC8_AAA6,
+                    teal_bg: 0xFFEB_EAE6,
+                    teal_text: 0xFF14_1413,
+                    purple_bg: 0xFFEB_EAE6,
+                    purple_text: 0xFF14_1413,
                 },
-                // Astryx Paper Light (papel cálido editorial + acento Astryx Teal)
                 Self::SepiaLight => ThemePalette {
                     is_dark: false,
-                    bg_body: 0xFFEC_E3D2,
-                    bg_surface: 0xFFF8_F3E8,
-                    bg_card: 0xFFF8_F3E8,
-                    bg_popover: 0xFFFB_F7EE,
-                    bg_muted: 0xFFE4_D9C3,
-                    bg_inverted: 0xFF26_1D15,
-                    text_primary: 0xFF26_1D15,
-                    text_secondary: 0xFF5D_4B3B,
-                    text_accent: 0xFF00_6663,
-                    on_accent: 0xFFFF_FFFF,
-                    on_inverted: 0xFFF8_F3E8,
-                    border: 0xFFD8_CBB4,
-                    border_emphasized: 0xFFBE_AE93,
-                    focus_ring: 0x8000_6E6A,
-                    track: 0xFFCF_C1A8,
-                    accent: 0xFF00_6E6A,
-                    accent_muted: 0xFFCF_E8E5,
-                    on_accent_muted: 0xFF06_3D3B,
-                    warning_bg: 0xFFF5_E7C1,
-                    warning_text: 0xFF62_3B07,
-                    error_bg: 0xFFF6_D9D5,
-                    error_text: 0xFF84_1515,
-                    error_border: 0xFFC8_2333,
-                    teal_bg: 0xFFCF_E8E5,
-                    teal_text: 0xFF06_3D3B,
-                    purple_bg: 0xFFE5_DCF2,
-                    purple_text: 0xFF3F_1B78,
+                    bg_body: 0xFFEF_E9DC,
+                    bg_surface: 0xFFFA_F6EE,
+                    bg_card: 0xFFFA_F6EE,
+                    bg_popover: 0xFFFD_FBF6,
+                    bg_muted: 0xFFE6_DEC9,
+                    bg_inverted: 0xFF23_1E18,
+                    text_primary: 0xFF23_1E18,
+                    text_secondary: 0xFF63_584B,
+                    text_accent: 0xFF23_1E18,
+                    on_accent: 0xFFFA_F6EE,
+                    on_inverted: 0xFFFA_F6EE,
+                    border: 0xFFDF_D6C3,
+                    border_emphasized: 0xFFC7_B99E,
+                    focus_ring: 0x4023_1E18,
+                    track: 0xFFD2_C6AE,
+                    accent: 0xFF23_1E18,
+                    accent_muted: 0xFFE5_DCC8,
+                    on_accent_muted: 0xFF23_1E18,
+                    warning_bg: 0xFFF3_ECE0,
+                    warning_text: 0xFF65_5034,
+                    error_bg: 0xFFF5_E9E7,
+                    error_text: 0xFF78_3D39,
+                    error_border: 0xFFC8_AAA6,
+                    teal_bg: 0xFFE6_DEC9,
+                    teal_text: 0xFF23_1E18,
+                    purple_bg: 0xFFE6_DEC9,
+                    purple_text: 0xFF23_1E18,
                 },
-                // Astryx Core Dark (`#111112` body → `#1F1F22` card → `#28292C` popover)
                 Self::DefaultDark => ThemePalette {
                     is_dark: true,
-                    bg_body: 0xFF11_1112,
-                    bg_surface: 0xFF1F_1F22,
-                    bg_card: 0xFF1F_1F22,
-                    bg_popover: 0xFF28_292C,
-                    bg_muted: 0xFF2B_2D31,
-                    bg_inverted: 0xFFFF_FFFF,
-                    text_primary: 0xFFDF_E2E5,
-                    text_secondary: 0xFFB0_B5BB,
-                    text_accent: 0xFF5B_AEFF,
-                    on_accent: 0xFFFF_FFFF,
-                    on_inverted: 0xFF0A_1317,
-                    border: 0xFF2E_3035,
-                    border_emphasized: 0xFF49_4D53,
-                    focus_ring: 0x8026_94FE,
-                    track: 0xFF49_4D53,
-                    accent: 0xFF01_71E3,
-                    accent_muted: 0xFF16_324E,
-                    on_accent_muted: 0xFFAF_D7FF,
-                    warning_bg: 0xFF3E_2F10,
-                    warning_text: 0xFFFB_D65A,
-                    error_bg: 0xFF41_171F,
-                    error_text: 0xFFFF_B2B8,
-                    error_border: 0xFFF5_394F,
-                    teal_bg: 0xFF11_3638,
-                    teal_text: 0xFF66_E4D8,
-                    purple_bg: 0xFF2A_1F4B,
-                    purple_text: 0xFFC7_C2FF,
+                    bg_body: 0xFF12_1212,
+                    bg_surface: 0xFF1C_1C1E,
+                    bg_card: 0xFF1C_1C1E,
+                    bg_popover: 0xFF26_2629,
+                    bg_muted: 0xFF2C_2C30,
+                    bg_inverted: 0xFFF2_F2F0,
+                    text_primary: 0xFFF2_F2F0,
+                    text_secondary: 0xFFA1_A19D,
+                    text_accent: 0xFFF2_F2F0,
+                    on_accent: 0xFF12_1212,
+                    on_inverted: 0xFF12_1212,
+                    border: 0xFF2C_2C2E,
+                    border_emphasized: 0xFF42_4246,
+                    focus_ring: 0x40F2_F2F0,
+                    track: 0xFF3A_3A3E,
+                    accent: 0xFFF2_F2F0,
+                    accent_muted: 0xFF2E_2E32,
+                    on_accent_muted: 0xFFF2_F2F0,
+                    warning_bg: 0xFF36_3026,
+                    warning_text: 0xFFE2_CEAA,
+                    error_bg: 0xFF38_2827,
+                    error_text: 0xFFE8_BDB8,
+                    error_border: 0xFF73_5451,
+                    teal_bg: 0xFF2C_2C30,
+                    teal_text: 0xFFF2_F2F0,
+                    purple_bg: 0xFF2C_2C30,
+                    purple_text: 0xFFF2_F2F0,
                 },
-                // Astryx Nocturne Paper (sombra cálida de estudio nocturno + Teal luminoso)
                 Self::SepiaDark => ThemePalette {
                     is_dark: true,
-                    bg_body: 0xFF17_130F,
-                    bg_surface: 0xFF23_1E18,
-                    bg_card: 0xFF23_1E18,
-                    bg_popover: 0xFF2E_2820,
-                    bg_muted: 0xFF32_2B23,
-                    bg_inverted: 0xFFF3_E6D0,
-                    text_primary: 0xFFF3_E6D0,
-                    text_secondary: 0xFFC4_B094,
-                    text_accent: 0xFF55_D8D0,
-                    on_accent: 0xFFFF_FFFF,
-                    on_inverted: 0xFF17_130F,
-                    border: 0xFF39_3127,
-                    border_emphasized: 0xFF56_4A3C,
-                    focus_ring: 0x8026_A69A,
-                    track: 0xFF56_4A3C,
-                    accent: 0xFF13_847E,
-                    accent_muted: 0xFF17_3634,
-                    on_accent_muted: 0xFF8C_ECE5,
-                    warning_bg: 0xFF3E_3014,
-                    warning_text: 0xFFF8_D568,
-                    error_bg: 0xFF41_1C1B,
-                    error_text: 0xFFFF_B5B0,
-                    error_border: 0xFFF2_5C5C,
-                    teal_bg: 0xFF17_3634,
-                    teal_text: 0xFF8C_ECE5,
-                    purple_bg: 0xFF2D_2242,
-                    purple_text: 0xFFD0_C5FF,
+                    bg_body: 0xFF16_1310,
+                    bg_surface: 0xFF21_1D18,
+                    bg_card: 0xFF21_1D18,
+                    bg_popover: 0xFF2B_2620,
+                    bg_muted: 0xFF33_2D26,
+                    bg_inverted: 0xFFED_E3D2,
+                    text_primary: 0xFFED_E3D2,
+                    text_secondary: 0xFFB3_A48E,
+                    text_accent: 0xFFED_E3D2,
+                    on_accent: 0xFF16_1310,
+                    on_inverted: 0xFF16_1310,
+                    border: 0xFF36_3028,
+                    border_emphasized: 0xFF4F_463B,
+                    focus_ring: 0x40ED_E3D2,
+                    track: 0xFF45_3D33,
+                    accent: 0xFFED_E3D2,
+                    accent_muted: 0xFF33_2D25,
+                    on_accent_muted: 0xFFED_E3D2,
+                    warning_bg: 0xFF36_3026,
+                    warning_text: 0xFFE2_CEAA,
+                    error_bg: 0xFF38_2827,
+                    error_text: 0xFFE8_BDB8,
+                    error_border: 0xFF73_5451,
+                    teal_bg: 0xFF33_2D26,
+                    teal_text: 0xFFED_E3D2,
+                    purple_bg: 0xFF33_2D26,
+                    purple_text: 0xFFED_E3D2,
                 },
             }
         }
     }
 
-    /// Paleta semántica de color Astryx para renderizado nativo Canvas+JNI.
+    /// Paleta semántica de color para renderizado nativo Canvas+JNI.
     #[derive(Copy, Clone, Debug)]
     pub(crate) struct ThemePalette {
         pub(crate) is_dark: bool,
-        // Superficies Astryx (`body → surface → card → popover`)
+        // Superficies (`body → surface → card → popover`)
         pub(crate) bg_body: u32,
         pub(crate) bg_surface: u32,
         pub(crate) bg_card: u32,
@@ -368,19 +354,19 @@ pub(crate) mod theme {
             (self.bg_popover & 0x00FF_FFFF) | 0xEB00_0000
         }
         pub(crate) fn badge_border(&self) -> u32 {
-            self.border_emphasized
+            self.border
         }
         pub(crate) fn badge_text(&self) -> u32 {
             self.text_primary
         }
         pub(crate) fn status_bg(&self) -> u32 {
-            self.error_bg
+            self.bg_muted
         }
         pub(crate) fn status_border(&self) -> u32 {
-            self.error_border
+            self.border
         }
         pub(crate) fn status_text(&self) -> u32 {
-            self.error_text
+            self.text_primary
         }
         pub(crate) fn rgba_bg(&self) -> [u8; 4] {
             argb_to_rgba(self.bg_body)
@@ -422,17 +408,10 @@ pub(crate) mod theme {
         }
 
         /// Fija los tokens de forma y tipografía que usan los widgets: escalas
-        /// estrictamente monótonas y radios en el ritmo de 4 px de Astryx.
+        /// estrictamente monótonas y radios en el ritmo de 4 px.
         #[test]
-        fn astryx_shape_and_type_scales_are_ordered() {
-            let radii = [
-                RADIUS_INNER,
-                RADIUS_ELEMENT,
-                RADIUS_CONTAINER,
-                RADIUS_CARD,
-                RADIUS_PAGE,
-                RADIUS_FULL,
-            ];
+        fn shape_and_type_scales_are_ordered() {
+            let radii = [RADIUS_ELEMENT, RADIUS_CONTAINER, RADIUS_CARD, RADIUS_FULL];
             assert!(radii.windows(2).all(|w| w[0] < w[1]), "radios: {radii:?}");
             assert!(radii.iter().all(|r| r % 4.0 == 0.0 || *r == RADIUS_FULL));
 
@@ -460,13 +439,22 @@ pub(crate) mod theme {
             ] {
                 let p = t.palette();
                 assert_eq!(p.is_dark, t.is_dark());
+                assert_eq!(
+                    (p.accent, p.text_accent, p.bg_inverted),
+                    (p.text_primary, p.text_primary, p.text_primary)
+                );
+                assert_eq!((p.teal_bg, p.purple_bg), (p.bg_muted, p.bg_muted));
+                assert_eq!(
+                    (p.teal_text, p.purple_text),
+                    (p.text_primary, p.text_primary)
+                );
                 assert_eq!(p.badge_bg() & 0x00FF_FFFF, p.bg_popover & 0x00FF_FFFF);
                 assert_eq!(p.badge_bg() >> 24, 0xEB);
-                assert_eq!(p.badge_border(), p.border_emphasized);
+                assert_eq!(p.badge_border(), p.border);
                 assert_eq!(p.badge_text(), p.text_primary);
-                assert_eq!(p.status_bg(), p.error_bg);
-                assert_eq!(p.status_border(), p.error_border);
-                assert_eq!(p.status_text(), p.error_text);
+                assert_eq!(p.status_bg(), p.bg_muted);
+                assert_eq!(p.status_border(), p.border);
+                assert_eq!(p.status_text(), p.text_primary);
                 assert_eq!(p.rgba_bg(), argb_to_rgba(p.bg_body));
                 assert_eq!(p.rgba_lib_bg(), argb_to_rgba(p.bg_body));
             }
@@ -474,7 +462,7 @@ pub(crate) mod theme {
         }
 
         #[test]
-        fn all_astryx_themes_meet_wcag_aa_contrast() {
+        fn all_themes_meet_wcag_aa_contrast() {
             let themes = [
                 AppTheme::DefaultLight,
                 AppTheme::SepiaLight,
@@ -489,6 +477,8 @@ pub(crate) mod theme {
                     ("text_primary/bg_popover", p.text_primary, p.bg_popover),
                     ("text_secondary/bg_body", p.text_secondary, p.bg_body),
                     ("text_secondary/bg_card", p.text_secondary, p.bg_card),
+                    ("text_secondary/bg_muted", p.text_secondary, p.bg_muted),
+                    ("text_primary/bg_muted", p.text_primary, p.bg_muted),
                     ("text_secondary/bg_popover", p.text_secondary, p.bg_popover),
                     ("text_accent/bg_card", p.text_accent, p.bg_card),
                     ("on_accent/accent", p.on_accent, p.accent),

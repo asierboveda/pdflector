@@ -12,8 +12,8 @@ use crate::theme;
 use pdf_core::{Bitmap, Document};
 
 use super::{
-    ButtonRect, ButtonVariant, CanvasRect, CanvasText, TextAlign, TextFont, draw_astryx_button,
-    draw_inset_ring, jni_text_bitmap,
+    ButtonRect, ButtonVariant, CanvasRect, CanvasText, TextAlign, TextFont, draw_button,
+    jni_text_bitmap,
 };
 
 /// Botones del sheet de ajustes del visor (S2, S3):
@@ -77,9 +77,7 @@ pub(crate) fn sheet_layout(win_w: f32, win_h: f32) -> Vec<(&'static str, ButtonR
     out
 }
 
-/// Renderiza el sheet de ajustes del visor en lenguaje Astryx:
-/// superficie `bg_popover` elevada, mini-tarjetas de vista previa de tema con anillo
-/// de foco, secciones con tracking y controles `RADIUS_ELEMENT`.
+/// Ajustes y vistas previas de los cuatro temas.
 pub(crate) fn render_sheet(reader: &Reader) -> Option<Bitmap> {
     let w = reader.win_w;
     let h = sheet_h(reader.win_h);
@@ -88,16 +86,11 @@ pub(crate) fn render_sheet(reader: &Reader) -> Option<Bitmap> {
     let mut rects: Vec<CanvasRect> = Vec::new();
     let mut texts: Vec<CanvasText> = Vec::new();
 
-    let card_r = theme::RADIUS_PAGE;
+    let card_r = theme::RADIUS_CARD;
 
     // Superficie elevada del panel
     rects.push(CanvasRect::rounded(
-        0.0,
-        -card_r,
-        w as f32,
-        h as f32,
-        card_r,
-        p.border_emphasized,
+        0.0, -card_r, w as f32, h as f32, card_r, p.border,
     ));
     rects.push(CanvasRect::rounded(
         1.0,
@@ -115,11 +108,11 @@ pub(crate) fn render_sheet(reader: &Reader) -> Option<Bitmap> {
         10.0,
         (w as f32 + handle_w) / 2.0,
         14.0,
-        2.0,
+        theme::RADIUS_FULL,
         p.border_emphasized,
     ));
 
-    // Cabecera de panel con tracking Astryx
+    // Cabecera de panel con tracking
     texts.push(
         CanvasText::new(
             w as f32 / 2.0,
@@ -191,35 +184,10 @@ pub(crate) fn render_sheet(reader: &Reader) -> Option<Bitmap> {
             let is_active = reader.theme == th;
             let th_pal = th.palette();
 
-            // Contenedor Astryx con anillo de selección activo (`RADIUS_CONTAINER`)
-            if is_active {
-                draw_inset_ring(
-                    &mut rects,
-                    rect,
-                    theme::RADIUS_CONTAINER,
-                    p.accent,
-                    p.accent_muted,
-                );
-            } else {
-                rects.push(CanvasRect::rounded(
-                    l,
-                    t,
-                    r,
-                    b,
-                    theme::RADIUS_CONTAINER,
-                    p.border,
-                ));
-                rects.push(CanvasRect::rounded(
-                    l + 1.0,
-                    t + 1.0,
-                    r - 1.0,
-                    b - 1.0,
-                    theme::RADIUS_CONTAINER - 1.0,
-                    p.bg_card,
-                ));
-            }
+            let bg = if is_active { p.bg_inverted } else { p.bg_muted };
+            rects.push(CanvasRect::rounded(l, t, r, b, theme::RADIUS_CONTAINER, bg));
 
-            // Mini-tarjeta de vista previa del tema (superficie + líneas de tinta + barra de acento)
+            // Vista previa del tema
             let pv_h = ((b - t) - 16.0).max(24.0);
             let pv_w = (pv_h * 0.88).clamp(24.0, 34.0);
             let pv_l = l + 10.0;
@@ -231,7 +199,7 @@ pub(crate) fn render_sheet(reader: &Reader) -> Option<Bitmap> {
                 pv_t,
                 pv_r,
                 pv_b,
-                theme::RADIUS_INNER + 1.0,
+                theme::RADIUS_ELEMENT,
                 th_pal.border_emphasized,
             ));
             rects.push(CanvasRect::rounded(
@@ -239,16 +207,16 @@ pub(crate) fn render_sheet(reader: &Reader) -> Option<Bitmap> {
                 pv_t + 1.0,
                 pv_r - 1.0,
                 pv_b - 1.0,
-                theme::RADIUS_INNER,
+                theme::RADIUS_ELEMENT - 1.0,
                 th_pal.bg_body,
             ));
-            // Dos micro-líneas de texto simulado + barra de acento del tema
+            // Dos micro-líneas de texto simulado
             rects.push(CanvasRect::rounded(
                 pv_l + 5.0,
                 pv_t + 6.0,
                 pv_r - 5.0,
                 pv_t + 8.5,
-                1.0,
+                theme::RADIUS_FULL,
                 th_pal.text_primary,
             ));
             rects.push(CanvasRect::rounded(
@@ -256,16 +224,8 @@ pub(crate) fn render_sheet(reader: &Reader) -> Option<Bitmap> {
                 pv_t + 12.0,
                 pv_r - 9.0,
                 pv_t + 14.0,
-                1.0,
+                theme::RADIUS_FULL,
                 th_pal.text_secondary,
-            ));
-            rects.push(CanvasRect::rounded(
-                pv_l + 5.0,
-                pv_b - 8.5,
-                pv_r - 5.0,
-                pv_b - 4.5,
-                2.0,
-                th_pal.accent,
             ));
 
             // Nombre del tema
@@ -276,7 +236,7 @@ pub(crate) fn render_sheet(reader: &Reader) -> Option<Bitmap> {
                 text_cy,
                 theme::FONT_CAPTION,
                 if is_active {
-                    p.on_accent_muted
+                    p.on_inverted
                 } else {
                     p.text_primary
                 },
@@ -351,7 +311,7 @@ pub(crate) fn render_sheet(reader: &Reader) -> Option<Bitmap> {
             _ => (ButtonVariant::Secondary, label),
         };
 
-        draw_astryx_button(
+        draw_button(
             &mut rects,
             &mut texts,
             rect,

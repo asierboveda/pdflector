@@ -93,7 +93,7 @@ const SEP: f32 = 17.0;
 /// Margen respecto al borde de la ventana.
 const MARGIN: f32 = 16.0;
 /// Radio de las esquinas de la tarjeta.
-const CARD_R: f32 = 28.0;
+const CARD_R: f32 = theme::RADIUS_CARD;
 /// Margen del bitmap alrededor de la tarjeta para la sombra.
 const SHADOW: f32 = 10.0;
 /// Celda del popover (swatch o muestra de grosor).
@@ -304,7 +304,7 @@ fn mix(a: u32, b: u32, t: f32) -> u32 {
     0xFF00_0000 | ch(16) | ch(8) | ch(0)
 }
 
-/// Fondo de tarjeta flotante Astryx (`bg_popover` + hairline enfatizado + elevación).
+/// Fondo de tarjeta flotante (`bg_popover` + borde fino + elevación).
 fn card(
     rects: &mut Vec<CanvasRect>,
     w: f32,
@@ -318,7 +318,7 @@ fn card(
         rect,
         CARD_R,
         p.bg_popover,
-        p.border_emphasized,
+        p.border,
         elevation,
         p.is_dark,
     );
@@ -396,6 +396,12 @@ fn tool_icon(
             lines.push(CanvasLine::new(
                 (cx - 16.0, cy + 17.0),
                 (cx + 16.0, cy + 17.0),
+                7.0,
+                fg,
+            ));
+            lines.push(CanvasLine::new(
+                (cx - 16.0, cy + 17.0),
+                (cx + 16.0, cy + 17.0),
                 5.0,
                 argb(reader.ink_color, 255),
             ));
@@ -416,6 +422,12 @@ fn tool_icon(
             lines.push(CanvasLine::new(
                 (cx - 16.0, cy + 16.0),
                 (cx + 16.0, cy + 16.0),
+                10.0,
+                fg,
+            ));
+            lines.push(CanvasLine::new(
+                (cx - 16.0, cy + 16.0),
+                (cx + 16.0, cy + 16.0),
                 8.0,
                 argb(reader.highlight_color, 255),
             ));
@@ -429,6 +441,12 @@ fn tool_icon(
                 (cx - 1.0, cy - 3.0),
                 (cx - 7.0, cy + 3.0),
                 13.0,
+                fg,
+            ));
+            lines.push(CanvasLine::new(
+                (cx - 16.0, cy + 17.0),
+                (cx + 16.0, cy + 17.0),
+                7.0,
                 fg,
             ));
             lines.push(CanvasLine::new(
@@ -500,7 +518,7 @@ fn width_index(width: f32) -> usize {
         .map_or(1, |(i, _)| i)
 }
 
-/// Renderiza la barra flotante Astryx; devuelve el bitmap y su posición en la ventana.
+/// Renderiza la barra flotante; devuelve el bitmap y su posición en la ventana.
 pub(crate) fn render_toolbar(reader: &Reader) -> Option<(Bitmap, i32, i32)> {
     let layout = toolbar_layout(
         reader.win_w,
@@ -520,56 +538,29 @@ pub(crate) fn render_toolbar(reader: &Reader) -> Option<(Bitmap, i32, i32)> {
             (x0 - ox, y0 - oy),
             (x1 - ox, y1 - oy),
             1.5,
-            p.border_emphasized,
+            p.border,
         ));
     }
     let fg = p.text_primary;
     let dim = mix(p.text_secondary, p.bg_popover, 0.55);
-    let tile_r = (CARD_R - PAD).max(theme::RADIUS_CONTAINER);
     for &(button, (l, t, r, b)) in &layout.buttons {
         let (l, t, r, b) = (l - ox, t - oy, r - ox, b - oy);
         let (cx, cy) = ((l + r) / 2.0, (t + b) / 2.0);
         if let Some(mode) = tool_of(button) {
             let selected = reader.pen_mode == mode;
-            let bg = if selected {
-                p.accent_muted
+            let (color, bg) = if selected {
+                rects.push(CanvasRect::rounded(
+                    l,
+                    t,
+                    r,
+                    b,
+                    theme::RADIUS_FULL,
+                    p.bg_inverted,
+                ));
+                (p.on_inverted, p.bg_inverted)
             } else {
-                p.bg_popover
+                (fg, p.bg_popover)
             };
-            if selected {
-                // Selección tonal Astryx con anillo de foco concéntrico + indicador lateral de acento
-                super::draw_inset_ring(&mut rects, (l, t, r, b), tile_r, p.focus_ring, bg);
-                if layout.dock.vertical() {
-                    let ix = if layout.dock == ToolbarDock::Left {
-                        l + 3.0
-                    } else {
-                        r - 6.0
-                    };
-                    rects.push(CanvasRect::rounded(
-                        ix,
-                        cy - 14.0,
-                        ix + 3.0,
-                        cy + 14.0,
-                        1.5,
-                        p.accent,
-                    ));
-                } else {
-                    let iy = if layout.dock == ToolbarDock::Top {
-                        t + 3.0
-                    } else {
-                        b - 6.0
-                    };
-                    rects.push(CanvasRect::rounded(
-                        cx - 14.0,
-                        iy,
-                        cx + 14.0,
-                        iy + 3.0,
-                        1.5,
-                        p.accent,
-                    ));
-                }
-            }
-            let color = if selected { p.on_accent_muted } else { fg };
             tool_icon(&mut lines, (cx, cy), mode, color, bg, reader);
             continue;
         }
@@ -621,7 +612,7 @@ pub(crate) fn render_toolbar(reader: &Reader) -> Option<(Bitmap, i32, i32)> {
     Some((bmp, ox.round() as i32, oy.round() as i32))
 }
 
-/// Renderiza el popover Astryx (Elevation::High) de color/grosor junto a la barra.
+/// Renderiza el popover (Elevation::High) de color/grosor junto a la barra.
 pub(crate) fn render_toolbar_popover(
     reader: &Reader,
     kind: ToolbarPopover,

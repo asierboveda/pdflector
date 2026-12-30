@@ -12,13 +12,11 @@ use crate::theme;
 use pdf_core::{Bitmap, Document};
 
 use super::{
-    ButtonVariant, CanvasRect, CanvasText, Elevation, TextAlign, TextFont, draw_astryx_button,
+    ButtonVariant, CanvasRect, CanvasText, Elevation, TextAlign, TextFont, draw_button,
     draw_surface_card, draw_token_pill, jni_text_bitmap,
 };
 
-/// Renderiza el indicador de página "N / total" (overlay abajo a la
-/// izquierda, `page_badge_size`): token flotante Astryx con numeración
-/// monoespaciada tabular y punto indicador de acento.
+/// Tabular page count.
 pub(crate) fn render_page_badge(reader: &Reader) -> Option<Bitmap> {
     let (bw, bh) = page_badge_size(reader.win_w, reader.win_h);
     let pages = reader.doc.as_ref().map(|d| d.page_count()).unwrap_or(0);
@@ -43,22 +41,10 @@ pub(crate) fn render_page_badge(reader: &Reader) -> Option<Bitmap> {
         r,
         p.badge_bg(),
     ));
-    // Punto semántico sutil de estado activo a la izquierda
-    let dot_r = 3.0f32;
-    let dot_cx = 12.0f32;
-    let dot_cy = bh as f32 * 0.5;
-    rects.push(CanvasRect::rounded(
-        dot_cx - dot_r,
-        dot_cy - dot_r,
-        dot_cx + dot_r,
-        dot_cy + dot_r,
-        dot_r,
-        p.accent,
-    ));
     let ts = theme::FONT_CAPTION;
     texts.push(
         CanvasText::new(
-            bw as f32 * 0.5 + 4.0,
+            bw as f32 * 0.5,
             bh as f32 * 0.5 + ts * 0.35,
             ts,
             p.badge_text(),
@@ -79,11 +65,11 @@ pub(crate) fn viewer_top_chrome_buttons(win_w: f32, win_h: f32) -> [(&'static st
     let margin_x = (win_w * 0.03).clamp(24.0, 48.0);
     let margin_y = (win_h * 0.02).clamp(28.0, 48.0);
     let card_h = 68.0f32;
-    let btn_h = 48.0f32;
+    let btn_h = 56.0f32;
     let btn_y = margin_y + (card_h - btn_h) / 2.0;
-    let back_w = 138.0f32;
-    let theme_btn_size = 48.0f32;
-    let pad_inner = 18.0f32;
+    let back_w = 152.0f32;
+    let theme_btn_size = btn_h;
+    let pad_inner = 12.0f32;
     [
         (
             "Back",
@@ -114,57 +100,20 @@ fn theme_button_parts(
 ) -> (Vec<CanvasRect>, Vec<CanvasText>) {
     let mut rects = Vec::new();
     let mut texts = Vec::new();
-    // Botón de ciclo de tema: contenedor Astryx RADIUS_ELEMENT con glifo "Aa"
-    // (apariencia) en `text_primary` y subrayado de acento del tema activo.
-    // Antes era una muestra `bg_body` con aro `border_emphasized` sobre
-    // `bg_muted`: colores casi idénticos (p. ej. #F1F4F7 sobre #E6ECF2), así
-    // que en la TCL solo se veía la franja azul de acento.
-    let (tl, tt, tr, tb) = rect;
-    rects.push(CanvasRect::rounded(
-        tl,
-        tt,
-        tr,
-        tb,
-        theme::RADIUS_ELEMENT,
-        p.border_emphasized,
-    ));
-    rects.push(CanvasRect::rounded(
-        tl + 1.0,
-        tt + 1.0,
-        tr - 1.0,
-        tb - 1.0,
-        theme::RADIUS_ELEMENT - 1.0,
-        p.bg_muted,
-    ));
-    // Glifo centrado: la línea base queda 0.3 em bajo el centro para que
-    // ascendentes y subrayado ocupen el centro óptico del botón.
-    let ts = theme::FONT_H1;
-    let cx = (tl + tr) * 0.5;
-    let baseline = (tt + tb) * 0.5 + ts * 0.3;
-    texts.push(CanvasText::new(
-        cx,
-        baseline,
-        ts,
-        p.text_primary,
-        TextAlign::Center,
+    draw_button(
+        &mut rects,
+        &mut texts,
+        rect,
+        ButtonVariant::Ghost,
+        p,
+        theme::FONT_H1,
         true,
         "Aa",
-    ));
-    // Subrayado de acento bajo el glifo (indicador del tema activo)
-    let dash_w = 16.0f32;
-    rects.push(CanvasRect::rounded(
-        cx - dash_w * 0.5,
-        baseline + 4.0,
-        cx + dash_w * 0.5,
-        baseline + 7.0,
-        1.5,
-        p.accent,
-    ));
-
+    );
     (rects, texts)
 }
 
-/// Renderiza la barra superior flotante Astryx del visor.
+/// Renderiza la barra superior flotante del visor.
 pub(crate) fn render_viewer_top_chrome(reader: &Reader) -> Option<Bitmap> {
     let w = reader.win_w;
     let win_h = reader.win_h as f32;
@@ -178,20 +127,20 @@ pub(crate) fn render_viewer_top_chrome(reader: &Reader) -> Option<Bitmap> {
     let card_h = 68.0f32;
     let card_rect = (margin_x, margin_y, w as f32 - margin_x, margin_y + card_h);
 
-    // Superficie flotante Astryx (`bg_popover` + hairline enfatizado + Elevation::Med)
+    // Superficie flotante (`bg_popover` + borde fino + Elevation::Med)
     draw_surface_card(
         &mut rects,
         card_rect,
         theme::RADIUS_CARD,
         p.bg_popover,
-        p.border_emphasized,
+        p.border,
         Elevation::Med,
         p.is_dark,
     );
 
     // Botones (← Biblioteca y selector de tema)
     let btns = viewer_top_chrome_buttons(w as f32, win_h);
-    draw_astryx_button(
+    draw_button(
         &mut rects,
         &mut texts,
         btns[0].1,
@@ -214,7 +163,9 @@ pub(crate) fn render_viewer_top_chrome(reader: &Reader) -> Option<Bitmap> {
         .and_then(|path| std::path::Path::new(path).file_stem())
         .and_then(|s| s.to_str())
         .unwrap_or("PDFLector");
-    let title = truncate_name(raw_title, 32);
+    let available = (w as f32 - 2.0 * (btns[0].1.2 + 16.0)).max(0.0);
+    let limit = (available / (theme::FONT_TITLE * 0.65)) as usize;
+    let title = truncate_name(raw_title, limit.saturating_sub(1).min(32));
     texts.push(
         CanvasText::new(
             w as f32 / 2.0,
@@ -231,7 +182,7 @@ pub(crate) fn render_viewer_top_chrome(reader: &Reader) -> Option<Bitmap> {
     jni_text_bitmap(w, h, theme::TRANSPARENT, &rects, &texts)
 }
 
-/// Renderiza la barra inferior flotante Astryx con scrubber y pill tabular de progreso.
+/// Renderiza la barra inferior flotante con scrubber y pill tabular de progreso.
 pub(crate) fn render_viewer_bottom_chrome(reader: &Reader) -> Option<Bitmap> {
     let w = reader.win_w;
     let h = viewer_bottom_chrome_h(reader.win_h) as i32;
@@ -249,7 +200,7 @@ pub(crate) fn render_viewer_bottom_chrome(reader: &Reader) -> Option<Bitmap> {
         card_rect,
         theme::RADIUS_CARD,
         p.bg_popover,
-        p.border_emphasized,
+        p.border,
         Elevation::Med,
         p.is_dark,
     );
@@ -304,7 +255,7 @@ pub(crate) fn render_viewer_bottom_chrome(reader: &Reader) -> Option<Bitmap> {
         &pct_str,
     );
 
-    // Scrubber Astryx: pista 6 px + relleno accent + thumb con halo sutil
+    // Scrubber: pista 6 px + relleno accent + thumb
     let track_y = card_top + 48.0f32;
     let track_h = 6.0f32;
     rects.push(CanvasRect::rounded(
@@ -312,7 +263,7 @@ pub(crate) fn render_viewer_bottom_chrome(reader: &Reader) -> Option<Bitmap> {
         track_y,
         track_x1,
         track_y + track_h,
-        3.0,
+        theme::RADIUS_FULL,
         p.track,
     ));
     let fill_w = (track_w * pct).max(0.0);
@@ -322,7 +273,7 @@ pub(crate) fn render_viewer_bottom_chrome(reader: &Reader) -> Option<Bitmap> {
             track_y,
             track_x0 + fill_w,
             track_y + track_h,
-            3.0,
+            theme::RADIUS_FULL,
             p.accent,
         ));
     }
@@ -330,15 +281,6 @@ pub(crate) fn render_viewer_bottom_chrome(reader: &Reader) -> Option<Bitmap> {
     let thumb_cx = (track_x0 + fill_w).clamp(track_x0, track_x1);
     let thumb_cy = track_y + track_h / 2.0;
     let thumb_r = 10.0f32;
-    // Halo de foco Astryx
-    rects.push(CanvasRect::rounded(
-        thumb_cx - thumb_r - 4.0,
-        thumb_cy - thumb_r - 4.0,
-        thumb_cx + thumb_r + 4.0,
-        thumb_cy + thumb_r + 4.0,
-        thumb_r + 4.0,
-        p.accent_muted,
-    ));
     rects.push(CanvasRect::rounded(
         thumb_cx - thumb_r - 2.0,
         thumb_cy - thumb_r - 2.0,
@@ -360,7 +302,7 @@ pub(crate) fn render_viewer_bottom_chrome(reader: &Reader) -> Option<Bitmap> {
 }
 
 /// Cursor de la GOMA durante el borrado: círculo del tamaño REAL de la goma
-/// con anillo Astryx y relleno translúcido.
+/// con anillo y relleno translúcido.
 pub(crate) fn render_eraser_cursor(reader: &Reader, radius_px: i32) -> Option<Bitmap> {
     let d = radius_px.max(4) * 2 + 8;
     let p = reader.theme.palette();
@@ -465,6 +407,11 @@ mod tests {
             let rect = viewer_top_chrome_buttons(w, h)[1].1;
             for th in THEMES {
                 let (rects, _) = theme_button_parts(rect, &th.palette());
+                assert_eq!(rects.len(), 1);
+                assert_eq!(
+                    (rects[0].left, rects[0].top, rects[0].right, rects[0].bottom),
+                    rect
+                );
                 for r in &rects {
                     let rr = (r.left, r.top, r.right, r.bottom);
                     assert!(inside(rr, rect), "{th:?}: rect {rr:?} fuera de {rect:?}");

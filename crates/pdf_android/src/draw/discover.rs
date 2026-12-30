@@ -17,9 +17,8 @@ use crate::theme;
 use pdf_core::Bitmap;
 
 use super::{
-    ButtonRect, ButtonVariant, CanvasRect, CanvasText, Elevation, TextAlign, TextFont,
-    draw_astryx_button, draw_elevation_shadow, draw_inset_ring, draw_surface_card, draw_token_pill,
-    jni_text_bitmap,
+    ButtonRect, ButtonVariant, CanvasRect, CanvasText, Elevation, TextAlign, TextFont, draw_button,
+    draw_inset_ring, draw_surface_card, draw_token_pill, jni_text_bitmap,
 };
 
 /// Texto de atribución requerido por las condiciones de interoperabilidad abierta de arXiv.
@@ -27,7 +26,7 @@ pub(crate) const ARXIV_ATTRIBUTION: &str =
     "Thank you to arXiv for use of its open access interoperability.";
 
 /// Dibuja las pestañas principales compartidas de la cabecera: [Biblioteca] y [Descubrir]
-/// como un control segmentado Astryx (`bg_muted` rail + pestaña activa elevada `bg_card`).
+/// como un control segmentado (`bg_muted` rail + pestaña activa elevada `bg_card`).
 pub(crate) fn draw_header_tabs(
     rects: &mut Vec<CanvasRect>,
     texts: &mut Vec<CanvasText>,
@@ -39,7 +38,7 @@ pub(crate) fn draw_header_tabs(
     let (tab_lib, tab_disc) = lib_tabs_rect(win_w, win_h);
     let p = theme.palette();
 
-    // Rail contenedor segmentado Astryx alrededor de ambas pestañas (conservando los hitboxes exactos)
+    // Rail contenedor segmentado alrededor de ambas pestañas (conservando los hitboxes exactos)
     let rail_l = tab_lib.0 - 4.0;
     let rail_t = tab_lib.1 - 4.0;
     let rail_r = tab_disc.2 + 4.0;
@@ -71,17 +70,7 @@ pub(crate) fn draw_header_tabs(
                 Elevation::Low,
                 p.is_dark,
             );
-            // Barra de acento inferior centrada de 3 px
-            let bar_w = ((right - left) * 0.34).clamp(24.0, 56.0);
             let cx = (left + right) * 0.5;
-            rects.push(CanvasRect::rounded(
-                cx - bar_w * 0.5,
-                bottom - 4.5,
-                cx + bar_w * 0.5,
-                bottom - 1.5,
-                1.5,
-                p.accent,
-            ));
             texts.push(
                 CanvasText::new(
                     cx,
@@ -123,8 +112,8 @@ pub(crate) fn draw_header_tabs(
     );
 }
 
-/// Dibuja la fila de insignias semánticas Astryx de un paper:
-/// `PREPRINT` (neutro `bg_muted`), `OPEN ACCESS` (semántico Teal) y categoría primaria (semántico Purple).
+/// Dibuja la fila de insignias semánticas de un paper:
+/// `PREPRINT` (neutro `bg_muted`), `OPEN ACCESS` y categoría primaria.
 fn draw_paper_badges(
     rects: &mut Vec<CanvasRect>,
     texts: &mut Vec<CanvasText>,
@@ -154,7 +143,7 @@ fn draw_paper_badges(
     );
     bx += bw_prep + 8.0;
 
-    // 2. OPEN ACCESS (Astryx Teal semántico)
+    // 2. OPEN ACCESS
     let bw_oa = 96.0f32;
     draw_token_pill(
         rects,
@@ -171,7 +160,7 @@ fn draw_paper_badges(
     );
     bx += bw_oa + 8.0;
 
-    // 3. Categoría primaria (Astryx Purple semántico)
+    // 3. Categoría primaria
     if !primary_category.is_empty() {
         let full_label = category_label(primary_category);
         let label_candidate = (full_label.chars().count() as f32 * 7.2 + 18.0).max(50.0);
@@ -199,7 +188,7 @@ fn draw_paper_badges(
     }
 }
 
-/// Dibuja una tarjeta de estado centrada (error, carga o vacío) en lenguaje Astryx.
+/// Dibuja una tarjeta de estado centrada (error, carga o vacío).
 #[allow(clippy::too_many_arguments)]
 fn draw_discover_callout(
     rects: &mut Vec<CanvasRect>,
@@ -296,7 +285,7 @@ fn draw_discover_callout(
     ));
 }
 
-/// Render de la ZONA FIJA de Discover: cabecera Astryx (`bg_surface`) + sub-pestañas
+/// Render de la ZONA FIJA de Discover: cabecera (`bg_surface`) + sub-pestañas
 /// tonales (Feed, Buscar, Áreas) + buscador rehundido o cabecera de ficha `[← Volver]`.
 pub(crate) fn render_discover_header(reader: &Reader) -> Option<Bitmap> {
     let w = reader.win_w;
@@ -332,7 +321,7 @@ pub(crate) fn render_discover_header(reader: &Reader) -> Option<Bitmap> {
     match reader.discover.screen {
         DiscoverScreen::Detail => {
             let back_rect = disc_detail_back_rect(w, reader.win_h);
-            draw_astryx_button(
+            draw_button(
                 &mut rects,
                 &mut texts,
                 back_rect,
@@ -368,7 +357,7 @@ pub(crate) fn render_discover_header(reader: &Reader) -> Option<Bitmap> {
                 UiMode::Discover,
             );
 
-            // Sub-pestañas Astryx: tokens píldora tonales [Feed] [Buscar] [Áreas]
+            // Sub-pestañas: tokens píldora tonales [Feed] [Buscar] [Áreas]
             for (tab, rect) in disc_subtabs_rect(w, reader.win_h) {
                 let is_active = tab == reader.discover.active_tab;
                 let label = match tab {
@@ -377,9 +366,9 @@ pub(crate) fn render_discover_header(reader: &Reader) -> Option<Bitmap> {
                     DiscoverTab::Areas => "Áreas",
                 };
                 let (fill, border, fg) = if is_active {
-                    (p.accent_muted, Some(p.accent), p.on_accent_muted)
+                    (p.bg_inverted, None, p.on_inverted)
                 } else {
-                    (p.bg_card, Some(p.border), p.text_secondary)
+                    (p.bg_muted, None, p.text_secondary)
                 };
                 draw_token_pill(
                     &mut rects,
@@ -396,7 +385,7 @@ pub(crate) fn render_discover_header(reader: &Reader) -> Option<Bitmap> {
                 );
             }
 
-            // Barra de búsqueda Astryx en pantalla Search
+            // Barra de búsqueda en pantalla Search
             if reader.discover.screen == DiscoverScreen::Search {
                 let (input_r, clear_r, search_btn_r) = disc_search_rect(w, reader.win_h);
                 let has_query = !reader.discover.query.is_empty();
@@ -414,7 +403,7 @@ pub(crate) fn render_discover_header(reader: &Reader) -> Option<Bitmap> {
                         input_r,
                         theme::RADIUS_ELEMENT,
                         p.bg_body,
-                        p.border_emphasized,
+                        p.border,
                         Elevation::None,
                         p.is_dark,
                     );
@@ -470,7 +459,7 @@ pub(crate) fn render_discover_header(reader: &Reader) -> Option<Bitmap> {
                     );
                 }
 
-                draw_astryx_button(
+                draw_button(
                     &mut rects,
                     &mut texts,
                     search_btn_r,
@@ -617,7 +606,7 @@ pub(crate) fn render_discover_zone(
                     );
                 }
             } else {
-                // Lista de tarjetas de papers Astryx
+                // Lista de tarjetas de papers
                 for (idx, entry) in entries.iter().enumerate() {
                     let card_rect = disc_card_rect(w, idx);
                     let top_in_band = card_rect.1 - band_origin as f32;
@@ -642,7 +631,7 @@ pub(crate) fn render_discover_zone(
                         p.is_dark,
                     );
 
-                    // Fila de badges semánticos Astryx
+                    // Fila de badges semánticos
                     draw_paper_badges(
                         &mut rects,
                         &mut texts,
@@ -810,7 +799,7 @@ pub(crate) fn render_discover_zone(
                         .with_font(TextFont::Mono),
                     );
 
-                    // Botón de acción semántico Astryx en la esquina inferior derecha
+                    // Botón de acción semántico en la esquina inferior derecha
                     let action_rect = disc_card_action_rect(card_band);
                     let is_downloading =
                         reader.discover.downloading_id.as_deref() == Some(entry.id.as_str());
@@ -825,7 +814,7 @@ pub(crate) fn render_discover_zone(
                         } else {
                             "Descargando…".to_string()
                         };
-                        draw_astryx_button(
+                        draw_button(
                             &mut rects,
                             &mut texts,
                             action_rect,
@@ -836,7 +825,7 @@ pub(crate) fn render_discover_zone(
                             &dl_label,
                         );
                     } else if is_in_library {
-                        draw_astryx_button(
+                        draw_button(
                             &mut rects,
                             &mut texts,
                             action_rect,
@@ -847,7 +836,7 @@ pub(crate) fn render_discover_zone(
                             "Leer",
                         );
                     } else {
-                        draw_astryx_button(
+                        draw_button(
                             &mut rects,
                             &mut texts,
                             action_rect,
@@ -872,7 +861,7 @@ pub(crate) fn render_discover_zone(
 
                 if has_more && more_y > -50.0 && more_y < band_h as f32 + 50.0 {
                     let more_rect = disc_more_btn_rect(w, more_y);
-                    draw_astryx_button(
+                    draw_button(
                         &mut rects,
                         &mut texts,
                         more_rect,
@@ -918,32 +907,15 @@ pub(crate) fn render_discover_zone(
                 let row_band = (row_l, top_in_band, row_r, bot_in_band);
                 let is_selected = reader.discover.selected_cats.iter().any(|c| c == cat.code);
 
-                if is_selected {
-                    draw_elevation_shadow(
-                        &mut rects,
-                        row_band,
-                        theme::RADIUS_CONTAINER,
-                        Elevation::Low,
-                        p.is_dark,
-                    );
-                    draw_inset_ring(
-                        &mut rects,
-                        row_band,
-                        theme::RADIUS_CONTAINER,
-                        p.accent,
-                        p.bg_card,
-                    );
-                } else {
-                    draw_surface_card(
-                        &mut rects,
-                        row_band,
-                        theme::RADIUS_CONTAINER,
-                        p.bg_card,
-                        p.border,
-                        Elevation::None,
-                        p.is_dark,
-                    );
-                }
+                draw_surface_card(
+                    &mut rects,
+                    row_band,
+                    theme::RADIUS_CONTAINER,
+                    p.bg_card,
+                    p.border,
+                    Elevation::None,
+                    p.is_dark,
+                );
 
                 // Token monoespaciado del código de categoría
                 let code_h = 26.0f32;
@@ -956,17 +928,9 @@ pub(crate) fn render_discover_zone(
                     &mut rects,
                     &mut texts,
                     (code_l, code_t, code_r, code_t + code_h),
-                    if is_selected {
-                        p.accent_muted
-                    } else {
-                        p.bg_muted
-                    },
-                    if is_selected { None } else { Some(p.border) },
-                    if is_selected {
-                        p.on_accent_muted
-                    } else {
-                        p.text_secondary
-                    },
+                    p.bg_muted,
+                    None,
+                    p.text_primary,
                     theme::FONT_LABEL_CAPS,
                     TextFont::Mono,
                     0.0,
@@ -983,7 +947,7 @@ pub(crate) fn render_discover_zone(
                         theme::FONT_BODY,
                         p.text_primary,
                         TextAlign::Left,
-                        is_selected,
+                        true,
                         cat.label_es,
                     )
                     .with_tracking(theme::TRACKING_TIGHT),
@@ -998,7 +962,7 @@ pub(crate) fn render_discover_zone(
                     cat.group,
                 ));
 
-                // Acción derecha Astryx
+                // Acción derecha
                 let chip_w = 96.0f32;
                 let chip_h = 32.0f32;
                 let chip_r = row_r - 14.0;
@@ -1007,7 +971,7 @@ pub(crate) fn render_discover_zone(
                 let chip_rect = (chip_l, chip_t, chip_r, chip_t + chip_h);
 
                 if is_selected {
-                    draw_astryx_button(
+                    draw_button(
                         &mut rects,
                         &mut texts,
                         chip_rect,
@@ -1018,7 +982,7 @@ pub(crate) fn render_discover_zone(
                         "✓ Activa",
                     );
                 } else {
-                    draw_astryx_button(
+                    draw_button(
                         &mut rects,
                         &mut texts,
                         chip_rect,
@@ -1073,7 +1037,7 @@ pub(crate) fn render_discover_zone(
                 );
                 let hero_bot = action_btn.3 + 20.0;
 
-                // Tarjeta 1: Metadatos y CTA (Hero Astryx)
+                // Tarjeta 1: Metadatos y CTA (Hero)
                 draw_surface_card(
                     &mut rects,
                     (pad, hero_top, pad + card_w, hero_bot),
@@ -1169,7 +1133,7 @@ pub(crate) fn render_discover_zone(
                     } else {
                         "Descargando PDF…".to_string()
                     };
-                    draw_astryx_button(
+                    draw_button(
                         &mut rects,
                         &mut texts,
                         action_btn,
@@ -1180,7 +1144,7 @@ pub(crate) fn render_discover_zone(
                         &dl_label,
                     );
                 } else if is_in_library {
-                    draw_astryx_button(
+                    draw_button(
                         &mut rects,
                         &mut texts,
                         action_btn,
@@ -1191,7 +1155,7 @@ pub(crate) fn render_discover_zone(
                         "Abrir en el lector",
                     );
                 } else {
-                    draw_astryx_button(
+                    draw_button(
                         &mut rects,
                         &mut texts,
                         action_btn,
@@ -1203,7 +1167,7 @@ pub(crate) fn render_discover_zone(
                     );
                 }
 
-                // Tarjeta 2: Resumen con kicker uppercase Astryx
+                // Tarjeta 2: Resumen con kicker uppercase
                 let abstract_top = hero_bot + 16.0;
                 let abstract_header_y = abstract_top + 26.0;
                 let abstract_body_y = abstract_header_y + 26.0;
