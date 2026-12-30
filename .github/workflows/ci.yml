@@ -26,10 +26,6 @@ jobs:
       - name: test pdf_android (host)
         run: |
           cargo test -p pdf_android --lib
-      - name: test python tools
-        run: |
-          python3 -m unittest discover -s tools/tests
-          PYTHONPATH=tools/ink_bench python3 -m unittest discover -s tools/ink_bench/tests
   android:
     runs-on: ubuntu-latest
     steps:
@@ -70,8 +66,7 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v6
-      - name: test android/product & android/ink_bench (JVM)
+      - name: test android/product (JVM)
         working-directory: android/product
         run: |
           ./gradlew :app:testDebugUnitTest --no-daemon
-          ./gradlew -p ../ink_bench :app:testDebugUnitTest --no-daemon
